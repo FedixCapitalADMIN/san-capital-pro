@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAN CAPITAL Pro — Sistema de Gestión</title>
+  <style>
+    /* ============================================================
+       SAN CAPITAL PRO — SISTEMA DE GESTIÓN (GITHUB + FIREBASE READY)
+       Estética escritorio VBA: #0D3B75 / #0A2540 / #9CE0AD
+       Módulos 100% separados: Préstamos Individuales vs Grupos SAN
+    ============================================================ */
+    :root {
+      --navy-dark: #0A2540;
+      --navy: #0D3B75;
+      --navy-hover: #14509B;
+      --blue-card: #1E6BB8;
+      --teal-san: #0F766E;
+      --teal-san-dark: #115E59;
+      --red-action: #C62828;
+      --amber: #D97706;
+      --mint-bg: #9CE0AD;
+      --mint-light: #D1FAE5;
+      --mint-border: #68B87D;
+      --bg-main: #E9EEF4;
+      --surface: #FFFFFF;
+      --border: #CBD5E1;
+      --text-dark: #0F172A;
+      --text-muted: #475569;
+      --green-btn: #16A34A;
+      --shadow-sm: 0 2px 6px rgba(10, 37, 64, 0.08);
+      --shadow-modal: 0 18px 50px rgba(0, 0, 0, 0.45);
+      --radius: 10px;
+      --sidebar-w: 240px;
+      --tabbar-h: 36px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+    html, body { height: 100%; width: 100%; background: var(--bg-main); color: var(--text-dark); overflow-x: hidden; }
+    .app-shell { display: flex; min-height: 100vh; width: 100%; position: relative; }
+
+    /* ================= BARRA LATERAL ================= */
+    .sidebar {
+      width: var(--sidebar-w); min-width: var(--sidebar-w);
+      background: linear-gradient(180deg, #0A2540 0%, var(--navy) 55%, #092B57 100%);
+      color: #fff; display: flex; flex-direction: column; padding: 14px 10px 46px;
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 40; overflow-y: auto;
+      box-shadow: 3px 0 14px rgba(10, 37, 64, 0.25); transition: transform 0.25s ease;
+    }
+    .brand-box { text-align: center; padding: 6px 6px 14px; border-bottom: 1px solid rgba(255,255,255,.16); margin-bottom: 12px; }
+    .brand-logo {
+      width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 8px;
+      background: radial-gradient(circle at 30% 30%, #22C55E, #0A2540);
+      border: 3px solid #FACC15; display: flex; align-items: center; justify-content: center;
+      font-size: 24px; font-weight: 900; color: #FEF08A;
+    }
+    .brand-title { font-size: 15px; font-weight: 800; }
+    .brand-sub { font-size: 10px; font-weight: 700; color: #FACC15; text-transform: uppercase; letter-spacing: .7px; margin-top: 2px; }
+
+    .sync-pill {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 11px; font-weight: 800; padding: 6px 8px; border-radius: 99px;
+      margin-bottom: 10px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22);
+    }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #FACC15; }
+    .sync-pill.online .sync-dot { background: #4ADE80; }
+    .sync-pill.error .sync-dot { background: #F87171; }
+
+    .nav-btn {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+      color: #F1F5F9; padding: 10px 12px; border-radius: 8px; margin-bottom: 7px;
+      cursor: pointer; font-size: 12px; font-weight: 700; text-align: left; transition: all .15s;
+    }
+    .nav-btn:hover { background: var(--navy-hover); transform: translateX(2px); }
+    .nav-btn.active { background: linear-gradient(90deg, #1E6BB8, #2563EB); border-color: #93C5FD; }
+    .nav-btn.btn-home { background: rgba(250,204,21,.16); border-color: rgba(250,204,21,.45); color: #FEF08A; margin-bottom: 10px; }
+    .nav-btn.btn-san.active { background: linear-gradient(90deg, #0F766E, #14B8A6); border-color: #99F6E4; }
+
+    .sidebar-footer { margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.14); display: flex; flex-direction: column; gap: 6px; }
+    .side-mini-btn {
+      width: 100%; padding: 7px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,.25);
+      background: rgba(255,255,255,.08); color: #E2E8F0; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .side-mini-btn:hover { background: rgba(255,255,255,.18); }
+    .side-mini-btn.cloud { border-color: rgba(74,222,128,.55); color: #BBF7D0; }
+    .side-mini-btn.danger { border-color: rgba(248,113,113,.5); color: #FECACA; }
+
+    .mobile-topbar {
+      display: none; background: var(--navy-dark); color: #fff; padding: 10px 14px;
+      align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 35;
+    }
+    .menu-toggle { background: var(--navy-hover); border: 1px solid rgba(255,255,255,.25); color: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-weight: 700; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(10,37,64,.55); z-index: 38; }
+
+    /* ================= ÁREA PRINCIPAL ================= */
+    .main-area { flex: 1; margin-left: var(--sidebar-w); display: flex; flex-direction: column; min-height: 100vh; padding-bottom: calc(var(--tabbar-h) + 18px); width: calc(100% - var(--sidebar-w)); }
+    .content-wrapper { padding: 18px 22px; flex: 1; width: 100%; max-width: 1380px; margin: 0 auto; }
+
+    .page-header {
+      background: linear-gradient(135deg, var(--navy-dark), #123B6D); color: #fff;
+      padding: 16px 22px; border-radius: var(--radius); margin-bottom: 18px;
+      box-shadow: var(--shadow-sm); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .page-header.san-header { background: linear-gradient(135deg, #064E3B, var(--teal-san)); }
+    .page-header h1 { font-size: 19px; font-weight: 800; }
+    .page-header p { font-size: 12.5px; color: #CBD5E1; margin-top: 3px; }
+
+    .view-section { display: none; animation: fadeIn .2s ease; }
+    .view-section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .module-block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 18px; box-shadow: var(--shadow-sm); }
+    .module-block.prestamos-block { border-top: 5px solid var(--navy); }
+    .module-block.san-block { border-top: 5px solid var(--teal-san); }
+    .module-block-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #E2E8F0; }
+    .module-block-head h2 { font-size: 15px; font-weight: 800; color: var(--navy-dark); }
+    .san-block .module-block-head h2 { color: var(--teal-san-dark); }
+
+    .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .kpi-card { background: #F8FAFC; border: 1px solid var(--border); border-left: 5px solid var(--navy); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; }
+    .kpi-card.green { border-left-color: var(--green-btn); }
+    .kpi-card.blue { border-left-color: var(--blue-card); }
+    .kpi-card.amber { border-left-color: var(--amber); }
+    .kpi-card.red { border-left-color: var(--red-action); }
+    .kpi-card.teal { border-left-color: var(--teal-san); }
+    .kpi-label { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
+    .kpi-value { font-size: 22px; font-weight: 800; color: var(--navy-dark); font-variant-numeric: tabular-nums; }
+    .kpi-card.green .kpi-value { color: #15803D; }
+    .kpi-card.red .kpi-value { color: #B91C1C; }
+    .kpi-card.amber .kpi-value { color: #B45309; }
+    .kpi-card.teal .kpi-value { color: var(--teal-san-dark); }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+
+    .action-btn { padding: 9px 14px; border: none; border-radius: 8px; color: #fff; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: var(--shadow-sm); }
+    .action-btn:hover { filter: brightness(1.06); }
+    .action-btn.navy { background: var(--navy); }
+    .action-btn.blue { background: var(--blue-card); }
+    .action-btn.teal { background: var(--teal-san); }
+    .action-btn.green { background: var(--green-btn); }
+    .action-btn.red { background: var(--red-action); }
+    .action-btn.amber { background: var(--amber); }
+    .action-btn.slate { background: #475569; }
+
+    .btn-sm { padding: 5px 8px; border-radius: 5px; border: none; font-size: 11px; font-weight: 700; cursor: pointer; color: #fff; margin: 1px 2px; }
+    .btn-sm.pay { background: var(--green-btn); }
+    .btn-sm.wa { background: #059669; }
+    .btn-sm.edit { background: var(--blue-card); }
+    .btn-sm.del { background: var(--red-action); }
+    .btn-sm.warn { background: var(--amber); }
+    .btn-sm.navy { background: var(--navy); }
+
+    .panel-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow-sm); margin-bottom: 16px; }
+    .panel-title { font-size: 13px; font-weight: 800; color: var(--navy-dark); text-transform: uppercase; border-bottom: 2px solid #E2E8F0; padding-bottom: 8px; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+    .field-group { display: flex; flex-direction: column; gap: 4px; }
+    .field-group label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .field-group input, .field-group select, .field-group textarea { width: 100%; padding: 7px 9px; border: 1px solid #94A3B8; border-radius: 6px; font-size: 12.5px; background: #fff; color: var(--text-dark); }
+    .inline-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+
+    .table-container { width: 100%; overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-sm); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 760px; }
+    thead { background: var(--navy); color: #fff; }
+    thead.san-head { background: var(--teal-san-dark); }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #E2E8F0; white-space: nowrap; }
+    tbody tr:hover { background: #F1F5F9; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+    .badge-ok { background: #DCFCE7; color: #166534; }
+    .badge-warn { background: #FEF08A; color: #854D0E; }
+    .badge-mora { background: #FEE2E2; color: #991B1B; }
+    .badge-blue { background: #DBEAFE; color: #1E40AF; }
+    .badge-teal { background: #CCFBF1; color: #115E59; }
+    .badge-purple { background: #F3E8FF; color: #6B21A8; }
+    .badge-exempt { display: inline-flex; align-items: center; gap: 6px; background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; border-radius: 12px; padding: 5px 12px; font-size: 11.5px; font-weight: 800; }
+
+    .pay-chip { border: 1px solid #CBD5E1; border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 800; cursor: pointer; min-width: 92px; }
+    .pay-chip.pendiente { background: #F1F5F9; color: #334155; }
+    .pay-chip.gracia { background: #FEF08A; color: #854D0E; border-color: #D9C84E; }
+    .pay-chip.mora { background: #FEE2E2; color: #991B1B; border-color: #FCA5A5; }
+    .pay-chip.pagado { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+
+    .san-card-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; background: #F0FDFA; border: 1px solid #99F6E4; padding: 10px 12px; border-radius: 8px; font-size: 12.5px; }
+    .bcv-box { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #0F766E; border-radius: 6px; padding: 4px 8px; font-weight: 700; color: var(--teal-san-dark); }
+    .bcv-box input { width: 82px; padding: 3px 6px; border: 1px solid #94A3B8; border-radius: 4px; font-weight: 800; text-align: right; }
+    .colchon-row { background: #FFFBEB !important; }
+
+    .san-subview-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; padding-bottom: 10px; border-bottom: 1px solid #CBD5E1; }
+    .san-subview-btn { background: #E2E8F0; color: #1E293B; border: 1px solid #CBD5E1; border-radius: 7px; padding: 7px 14px; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+    .san-subview-btn.active { background: var(--teal-san); border-color: var(--teal-san-dark); color: #fff; }
+
+    .san-month-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .san-month-tab { background: #E2E8F0; color: #1E293B; border: 1px solid #CBD5E1; border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .san-month-tab.active { background: var(--teal-san); border-color: var(--teal-san-dark); color: #fff; }
+
+    .san-month-banner { background: linear-gradient(135deg, #064E3B, #0F766E); color: #fff; border: 1px solid #115E59; border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .san-month-banner-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
+    .san-progress-track { width: 100%; height: 12px; background: #fff; border-radius: 99px; overflow: hidden; }
+    .san-progress-fill { height: 100%; background: linear-gradient(90deg, #0F766E, #16A34A); border-radius: 99px; transition: width .25s; }
+
+    /* ================= MODALES VERDE MENTA (#9CE0AD) ================= */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(10,25,47,.65); z-index: 100; align-items: center; justify-content: center; padding: 14px; overflow-y: auto; }
+    .modal-overlay.open { display: flex; }
+    .uf-window { width: 100%; max-width: 760px; background: var(--surface); border: 2px solid var(--navy); border-radius: 10px; box-shadow: var(--shadow-modal); overflow: hidden; display: flex; flex-direction: column; max-height: 92vh; }
+    .uf-window.wide { max-width: 920px; }
+    .uf-titlebar { background: var(--mint-bg); color: var(--navy-dark); border-bottom: 2px solid var(--mint-border); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 14px; }
+    .uf-close { background: var(--red-action); color: #fff; border: none; border-radius: 5px; width: 26px; height: 26px; font-weight: 800; cursor: pointer; }
+    .uf-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .uf-footer { background: #F1F5F9; border-top: 1px solid var(--border); padding: 10px 16px; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .summary-mint { background: var(--mint-light); border: 1px solid var(--mint-border); border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: #064E3B; }
+    .summary-warn { background: #FEF3C7; border: 1px solid #F59E0B; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: #78350F; }
+    .breakdown-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: #F8FAFC; border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
+    .breakdown-box div strong { display: block; font-size: 16px; color: var(--navy-dark); }
+
+    .excel-tabbar { position: fixed; bottom: 0; left: var(--sidebar-w); right: 0; height: var(--tabbar-h); background: #DCE3EC; border-top: 1px solid #94A3B8; display: flex; align-items: flex-end; padding: 0 10px; gap: 4px; z-index: 35; overflow-x: auto; }
+    .excel-tab { background: #CBD5E1; color: #1E293B; border: 1px solid #94A3B8; border-bottom: none; border-radius: 6px 6px 0 0; padding: 5px 14px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .excel-tab.active { background: #fff; color: var(--navy); padding-bottom: 7px; }
+
+    @media (max-width: 1024px) { .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 780px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop.open { display: block; }
+      .mobile-topbar { display: flex; }
+      .main-area { margin-left: 0; width: 100%; }
+      .excel-tabbar { left: 0; }
+      .kpi-strip, .breakdown-box { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+
+    <!-- ================= BARRA LATERAL ================= -->
+    <aside id="sidebar" class="sidebar">
+      <div class="brand-box">
+        <div class="brand-logo">$</div>
+        <div class="brand-title">SAN CAPITAL Pro</div>
+        <div class="brand-sub">Sistema de Gestión</div>
+      </div>
+
+      <div id="syncPill" class="sync-pill" title="Estado de sincronización">
+        <span class="sync-dot"></span>
+        <span id="syncText">Local (localStorage)</span>
+      </div>
+
+      <button class="nav-btn btn-home active" data-view="inicio" onclick="navigateTo('inicio')"><span>🏠</span><span>INICIO</span></button>
+      <button class="nav-btn" data-view="prestamos" onclick="navigateTo('prestamos')"><span>💵</span><span>PRÉSTAMOS INDIVIDUALES</span></button>
+      <button class="nav-btn btn-san" data-view="san" onclick="navigateTo('san')"><span>👥</span><span>GRUPOS SAN</span></button>
+      <button class="nav-btn" data-view="clientes" onclick="navigateTo('clientes')"><span>📇</span><span>CLIENTES / SOCIOS</span></button>
+      <button class="nav-btn" data-view="caja" onclick="navigateTo('caja')"><span>🏦</span><span>CAJA Y MOVIMIENTOS</span></button>
+
+      <div class="sidebar-footer">
+        <button class="side-mini-btn cloud" onclick="openFirebaseModal()">☁ Configurar Firebase</button>
+        <button class="side-mini-btn" onclick="exportJSON()">⬇ Exportar .JSON</button>
+        <button class="side-mini-btn" onclick="exportCSV()">⬇ Exportar .CSV</button>
+        <button class="side-mini-btn" onclick="document.getElementById('importFile').click()">⬆ Importar .JSON</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+        <button class="side-mini-btn danger" onclick="confirmResetDemo()">↺ Reiniciar Ejemplo</button>
+      </div>
+    </aside>
+
+    <!-- ================= ÁREA PRINCIPAL ================= -->
+    <div class="main-area">
+      <div class="mobile-topbar">
+        <button class="menu-toggle" onclick="toggleSidebar(true)">☰ Menú</button>
+        <strong>SAN CAPITAL Pro</strong>
+        <button class="btn-sm edit" onclick="openFirebaseModal()">☁ Cloud</button>
+      </div>
+
+      <div class="content-wrapper">
+        <!-- INICIO -->
+        <section id="view-inicio" class="view-section active">
+          <div class="page-header">
+            <div>
+              <h1>PANEL PRINCIPAL — SAN CAPITAL Pro</h1>
+              <p>Control 100% independiente de Préstamos Individuales y Grupos SAN • Respaldo Local + Firebase Ready</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="action-btn blue" onclick="openLoanModal()">+ Nuevo Préstamo</button>
+              <button class="action-btn teal" onclick="openNewSanModal()">+ Nuevo Grupo SAN</button>
+              <button class="action-btn green" onclick="syncNowToFirebase()">☁ Sincronizar</button>
+            </div>
+          </div>
+
+          <div class="module-block prestamos-block">
+            <div class="module-block-head">
+              <h2>💵 BLOQUE A: PRÉSTAMOS INDIVIDUALES</h2>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="action-btn blue" onclick="openLoanModal()">+ Crear Préstamo</button>
+                <button class="action-btn navy" onclick="navigateTo('prestamos')">Ver Préstamos</button>
+              </div>
+            </div>
+            <div class="kpi-strip">
+              <div class="kpi-card blue"><span class="kpi-label">Capital en Calle</span><span class="kpi-value" id="kpiLoanCapital">$0.00</span><span class="kpi-sub" id="kpiLoanActiveCount">0 activos</span></div>
+              <div class="kpi-card amber"><span class="kpi-label">Recargos / Premios</span><span class="kpi-value" id="kpiLoanPremios">$0.00</span><span class="kpi-sub">Total pactado sin mora</span></div>
+              <div class="kpi-card red"><span class="kpi-label">Mora Acumulada</span><span class="kpi-value" id="kpiLoanMora">$0.00</span><span class="kpi-sub">Por cobrar</span></div>
+              <div class="kpi-card green"><span class="kpi-label">Recaudado Préstamos</span><span class="kpi-value" id="kpiLoanCollected">$0.00</span><span class="kpi-sub">Solo módulo Préstamos</span></div>
+            </div>
+          </div>
+
+          <div class="module-block san-block">
+            <div class="module-block-head">
+              <h2>👥 BLOQUE B: GRUPOS SAN</h2>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="action-btn teal" onclick="openNewSanModal()">+ Nuevo Grupo SAN</button>
+                <button class="action-btn navy" onclick="navigateTo('san')">Administrar Grupos</button>
+              </div>
+            </div>
+            <div class="kpi-strip">
+              <div class="kpi-card teal"><span class="kpi-label">Grupos Activos</span><span class="kpi-value" id="kpiSanGroups">0</span><span class="kpi-sub" id="kpiSanRounds">0 rondas</span></div>
+              <div class="kpi-card blue"><span class="kpi-label">Potes Totales</span><span class="kpi-value" id="kpiSanPotes">$0.00</span><span class="kpi-sub">Suma por grupo</span></div>
+              <div class="kpi-card green"><span class="kpi-label">Entregas Pago móvil</span><span class="kpi-value" id="kpiSanDelivered">0</span><span class="kpi-sub" id="kpiSanDeliveredAmt">$0.00</span></div>
+              <div class="kpi-card red"><span class="kpi-label">Mora / Gracia SAN</span><span class="kpi-value" id="kpiSanAlerts">0</span><span class="kpi-sub">Cuotas P1/P2</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PRÉSTAMOS INDIVIDUALES -->
+        <section id="view-prestamos" class="view-section">
+          <div class="page-header">
+            <div>
+              <h1>PRÉSTAMOS INDIVIDUALES</h1>
+              <p>Modalidad 1 (2 Quincenas) y Modalidad 2 (Mora Acumulativa sin tope, orden estricto mora → cuota)</p>
+            </div>
+            <button class="action-btn green" onclick="openLoanModal()">+ Nuevo Préstamo</button>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>Cliente</th><th>Modalidad</th><th class="num">Monto</th><th class="num">Recargo</th>
+                  <th class="num">Total s/ Mora</th><th class="num">Mora Acum.</th><th class="num">Saldo</th><th>Estado</th><th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="loansTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- GRUPOS SAN -->
+        <section id="view-san" class="view-section">
+          <div class="page-header san-header">
+            <div>
+              <h1>GRUPOS SAN — REGLAMENTO Y CONTROL DE RONDAS</h1>
+              <p>Colchón exento de pago • Tasa BCV editable • Matriz Mensual y Turnos por Pago móvil</p>
+            </div>
+            <button class="action-btn green" onclick="openNewSanModal()">+ Nuevo Grupo SAN</button>
+          </div>
+          <div id="sanGroupsContainer"></div>
+        </section>
+
+        <!-- CLIENTES -->
+        <section id="view-clientes" class="view-section">
+          <div class="page-header"><div><h1>CLIENTES / SOCIOS</h1><p>Directorio para Préstamos y Grupos SAN</p></div></div>
+          <div class="panel-box">
+            <div class="panel-title"><span>Registrar Cliente / Socio</span></div>
+            <div class="inline-form-grid">
+              <div class="field-group"><label>Nombre</label><input type="text" id="cliNombre" placeholder="Ej: Carlos Pérez" /></div>
+              <div class="field-group"><label>Teléfono / Pago móvil</label><input type="text" id="cliTel" placeholder="0414-0000000" /></div>
+              <div class="field-group"><label>Confianza</label><select id="cliNivel"><option value="Alto">Alto</option><option value="Medio">Medio</option><option value="Nuevo">Nuevo</option></select></div>
+              <div><button class="action-btn green" style="width:100%;" onclick="addClient()">+ Guardar</button></div>
+            </div>
+          </div>
+          <div class="table-container">
+            <table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Confianza</th><th>Acciones</th></tr></thead><tbody id="clientsTableBody"></tbody></table>
+          </div>
+        </section>
+
+        <!-- CAJA -->
+        <section id="view-caja" class="view-section">
+          <div class="page-header"><div><h1>CAJA Y MOVIMIENTOS</h1><p>Filtra por módulo, método de pago y fechas</p></div></div>
+          <div class="panel-box">
+            <div class="filter-row">
+              <div class="field-group" style="min-width:160px;">
+                <label>Módulo</label>
+                <select id="cajaOrigenFilter" onchange="renderCaja()">
+                  <option value="TODOS">Todos</option>
+                  <option value="PRESTAMOS">Préstamos</option>
+                  <option value="SAN">Grupos SAN</option>
+                </select>
+              </div>
+              <div class="field-group" style="min-width:160px;">
+                <label>Método</label>
+                <select id="cajaMetodoFilter" onchange="renderCaja()">
+                  <option value="TODOS">Todos</option>
+                  <option value="Pago móvil">Pago móvil</option>
+                  <option value="Efectivo">Efectivo</option>
+                  <option value="Transferencia">Transferencia</option>
+                </select>
+              </div>
+              <div class="field-group"><label>Desde</label><input type="date" id="cajaDesde" onchange="renderCaja()" /></div>
+              <div class="field-group"><label>Hasta</label><input type="date" id="cajaHasta" onchange="renderCaja()" /></div>
+              <button class="action-btn slate" onclick="clearCajaFilters()">Limpiar</button>
+            </div>
+          </div>
+          <div class="kpi-strip" style="grid-template-columns: repeat(3, minmax(0,1fr)); margin-bottom:14px;">
+            <div class="kpi-card green"><span class="kpi-label">Entradas</span><span class="kpi-value" id="cajaEntradas">$0.00</span></div>
+            <div class="kpi-card red"><span class="kpi-label">Salidas</span><span class="kpi-value" id="cajaSalidas">$0.00</span></div>
+            <div class="kpi-card blue"><span class="kpi-label">Balance Neto</span><span class="kpi-value" id="cajaNeto">$0.00</span></div>
+          </div>
+          <div class="table-container">
+            <table><thead><tr><th>Fecha</th><th>Origen</th><th>Tipo</th><th>Concepto</th><th>Método</th><th class="num">Monto ($)</th></tr></thead><tbody id="cajaTableBody"></tbody></table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="excel-tabbar">
+      <button class="excel-tab active" data-view="inicio" onclick="navigateTo('inicio')">Inicio</button>
+      <button class="excel-tab" data-view="prestamos" onclick="navigateTo('prestamos')">Préstamos</button>
+      <button class="excel-tab" data-view="san" onclick="navigateTo('san')">Grupos SAN</button>
+      <button class="excel-tab" data-view="clientes" onclick="navigateTo('clientes')">Clientes</button>
+      <button class="excel-tab" data-view="caja" onclick="navigateTo('caja')">Caja</button>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVO PRÉSTAMO -->
+  <div id="loanModal" class="modal-overlay">
+    <div class="uf-window wide">
+      <div class="uf-titlebar"><span>💵 Nuevo Préstamo Individual</span><button class="uf-close" onclick="closeModal('loanModal')">×</button></div>
+      <div class="uf-body">
+        <div class="inline-form-grid">
+          <div class="field-group">
+            <label>Modalidad</label>
+            <select id="lnModalidad" onchange="applyLoanTemplate()">
+              <option value="rapido">Modalidad 1 — Préstamo Rápido (2 Quincenas)</option>
+              <option value="mora">Modalidad 2 — Acuerdo con Mora Acumulativa</option>
+            </select>
+          </div>
+          <div class="field-group"><label>Cliente</label><select id="lnCliente"></select></div>
+          <div class="field-group"><label>Método</label><select id="lnMetodo"><option value="Pago móvil">Pago móvil</option><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option></select></div>
+        </div>
+        <div class="inline-form-grid">
+          <div class="field-group"><label>Monto ($)</label><input type="number" id="lnMonto" step="0.01" value="50" oninput="recalcLoanPreview()" /></div>
+          <div class="field-group"><label>Recargo (%)</label><input type="number" id="lnPorcentaje" step="0.1" value="30" oninput="recalcLoanPreview()" /></div>
+          <div class="field-group"><label>Cuotas</label><input type="number" id="lnCuotas" min="1" max="24" value="2" onchange="rebuildLoanDates()" /></div>
+          <div class="field-group"><label>Fecha inicio</label><input type="date" id="lnFechaInicio" onchange="rebuildLoanDates()" /></div>
+        </div>
+        <div class="inline-form-grid">
+          <div class="field-group"><label>Mora diaria ($)</label><input type="number" id="lnMoraDiaria" step="0.01" value="0" oninput="recalcLoanPreview()" /></div>
+          <div class="field-group"><label>Hora de corte</label><input type="text" id="lnHoraCorte" value="6:00 p. m." /></div>
+        </div>
+        <div class="summary-mint" id="lnPreviewBox"></div>
+        <div class="field-group"><label>Fechas de pago</label><div id="lnFechasContainer" class="inline-form-grid"></div></div>
+      </div>
+      <div class="uf-footer">
+        <button class="action-btn slate" onclick="closeModal('loanModal')">Cancelar</button>
+        <button class="action-btn green" onclick="saveNewLoan()">Guardar Préstamo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CUOTAS Y ABONOS -->
+  <div id="loanPayModal" class="modal-overlay">
+    <div class="uf-window wide">
+      <div class="uf-titlebar"><span id="lpTitle">💵 Cuotas y Abonos</span><button class="uf-close" onclick="closeModal('loanPayModal')">×</button></div>
+      <div class="uf-body">
+        <div class="summary-warn" id="lpRuleNote"></div>
+        <div class="table-container">
+          <table style="min-width:640px;">
+            <thead><tr><th>#</th><th>Fecha</th><th class="num">Cuota</th><th class="num">Mora Acum.</th><th class="num">Pag. Mora</th><th class="num">Pag. Cuota</th><th class="num">Saldo</th><th>Estado</th><th>Acción</th></tr></thead>
+            <tbody id="lpCuotasBody"></tbody>
+          </table>
+        </div>
+        <div class="panel-box" style="margin-bottom:0; background:#F8FAFC;">
+          <div class="panel-title"><span id="lpSelectedLabel">Selecciona una cuota</span></div>
+          <div class="breakdown-box">
+            <div><span class="kpi-label">Mora pendiente</span><strong id="bdMora">$0.00</strong></div>
+            <div><span class="kpi-label">Va a mora</span><strong id="bdToMora">$0.00</strong></div>
+            <div><span class="kpi-label">Va a cuota</span><strong id="bdToCuota">$0.00</strong></div>
+          </div>
+          <div class="inline-form-grid" style="margin-top:10px;">
+            <div class="field-group"><label>Abono ($)</label><input type="number" id="lpAmount" step="0.01" oninput="previewStrictAllocation()" /></div>
+            <div class="field-group"><label>Método</label><select id="lpMetodo"><option value="Pago móvil">Pago móvil</option><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option></select></div>
+            <div class="field-group"><label>Fecha</label><input type="date" id="lpFecha" /></div>
+            <div><button class="action-btn green" style="width:100%;" onclick="submitStrictPayment()">Aplicar Abono</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="uf-footer"><button class="action-btn slate" onclick="closeModal('loanPayModal')">Cerrar</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVO GRUPO SAN -->
+  <div id="sanModal" class="modal-overlay">
+    <div class="uf-window wide">
+      <div class="uf-titlebar"><span>👥 Crear Nuevo Grupo SAN</span><button class="uf-close" onclick="closeModal('sanModal')">×</button></div>
+      <div class="uf-body">
+        <div class="inline-form-grid">
+          <div class="field-group"><label>Nombre</label><input type="text" id="sanNombre" value="SAN CAPITAL 500$ 2027" /></div>
+          <div class="field-group"><label>Socios</label><input type="number" id="sanSociosCount" min="2" max="20" value="5" onchange="rebuildSanDraftRows()" /></div>
+          <div class="field-group">
+            <label>Posición Colchón</label>
+            <select id="sanColchonPos" onchange="rebuildSanDraftRows()">
+              <option value="1">Turno #1 (Colchón)</option>
+              <option value="last">Ronda extra al final</option>
+              <option value="none">Sin colchón</option>
+            </select>
+          </div>
+          <div class="field-group"><label>Aporte mes ($)</label><input type="number" id="sanAporte" value="100" /></div>
+          <div class="field-group"><label>Tasa BCV</label><input type="number" id="sanBcv" step="0.01" value="985.77" /></div>
+          <div class="field-group"><label>Mes inicio</label><input type="month" id="sanStartMonth" value="2027-01" onchange="rebuildSanDraftRows()" /></div>
+        </div>
+        <div id="sanDraftRows" class="table-container" style="max-height:260px; overflow-y:auto;"></div>
+      </div>
+      <div class="uf-footer">
+        <button class="action-btn slate" onclick="closeModal('sanModal')">Cancelar</button>
+        <button class="action-btn teal" onclick="saveNewSanGroup()">Crear Grupo SAN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FIREBASE CONFIG -->
+  <div id="firebaseModal" class="modal-overlay">
+    <div class="uf-window">
+      <div class="uf-titlebar"><span>☁ Conexión Firebase (Firestore) + Respaldo</span><button class="uf-close" onclick="closeModal('firebaseModal')">×</button></div>
+      <div class="uf-body">
+        <div class="summary-mint">
+          Pega el objeto JSON de tu app web de Firebase (<strong>apiKey, projectId, appId</strong>, etc.) y un ID de espacio/documento (ej. <code>san-capital-principal</code>). Si no está configurado, la app sigue funcionando con <strong>localStorage</strong> y respaldo <strong>.JSON/.CSV</strong>.
+        </div>
+        <div class="field-group">
+          <label>ID de Espacio / Colección en Firestore</label>
+          <input type="text" id="fbDocId" value="san-capital-principal" />
+        </div>
+        <div class="field-group">
+          <label>Firebase Config (JSON)</label>
+          <textarea id="fbConfigInput" rows="7" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="action-btn green" onclick="saveAndConnectFirebase()">Guardar y Conectar</button>
+          <button class="action-btn blue" onclick="pullFromFirebase()">⬇ Cargar desde Nube</button>
+          <button class="action-btn amber" onclick="syncNowToFirebase()">⬆ Subir Ahora</button>
+          <button class="action-btn red" onclick="disconnectFirebase()">Desconectar</button>
+        </div>
+      </div>
+      <div class="uf-footer"><button class="action-btn slate" onclick="closeModal('firebaseModal')">Cerrar</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL: DIÁLOGO -->
+  <div id="dialogModal" class="modal-overlay">
+    <div class="uf-window" style="max-width:440px;">
+      <div class="uf-titlebar"><span id="dlgTitle">Aviso</span><button class="uf-close" onclick="closeModal('dialogModal')">×</button></div>
+      <div class="uf-body"><p id="dlgMessage" style="font-size:13.5px; line-height:1.45; white-space:pre-line;"></p></div>
+      <div class="uf-footer" id="dlgFooter"></div>
+    </div>
+  </div>
+
+  <!-- Puente opcional Firebase ESM (se activa dinámicamente si el usuario guarda config) -->
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    window.__FB_BRIDGE__ = {
+      async push(cfg, docId, payload) {
+        const name = "san_sync_app";
+        for (const a of getApps()) { if (a.name === name) await deleteApp(a); }
+        const app = initializeApp(cfg, name);
+        const dbFs = getFirestore(app);
+        await setDoc(doc(dbFs, "san_capital_spaces", docId), {
+          updatedAt: new Date().toISOString(),
+          data: payload
+        }, { merge: true });
+      },
+      async pull(cfg, docId) {
+        const name = "san_sync_app";
+        for (const a of getApps()) { if (a.name === name) await deleteApp(a); }
+        const app = initializeApp(cfg, name);
+        const dbFs = getFirestore(app);
+        const snap = await getDoc(doc(dbFs, "san_capital_spaces", docId));
+        return snap.exists() ? snap.data().data : null;
+      }
+    };
+  </script>
+
+  <script>
+    /* ============================================================
+       ESTADO, PERSISTENCIA LOCAL + PUENTE FIREBASE
+    ============================================================ */
+    const STORAGE_KEY = "san_capital_pro_v3_index";
+    const FB_CFG_KEY = "san_capital_pro_fb_cfg";
+    const MONTH_NAMES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+
+    const todayISO = () => new Date().toISOString().slice(0, 10);
+    const addDaysISO = (iso, days) => {
+      const d = new Date(iso + "T12:00:00");
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    };
+    const addMonthsLabel = (ym, off) => {
+      const [y, m] = ym.split("-").map(Number);
+      const d = new Date(y, m - 1 + off, 1);
+      return `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+    };
+    const deliveryDateDay30 = (ym, off) => {
+      const [y, m] = ym.split("-").map(Number);
+      const d = new Date(y, m - 1 + off, 1);
+      const day = Math.min(30, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate());
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    };
+    const fmtUSD = v => "$" + Number(v || 0).toFixed(2);
+    const formatBs = m => "Bs. " + Number(m || 0).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function createSeedData() {
+      return {
+        clients: [
+          { id: "c1", nombre: "Fidel Gómez", tel: "0414-1112233", nivel: "Alto" },
+          { id: "c2", nombre: "Yudith Paredes", tel: "0412-2223344", nivel: "Alto" },
+          { id: "c3", nombre: "Karina Soto", tel: "0424-3334455", nivel: "Medio" },
+          { id: "c4", nombre: "Alvaro Méndez", tel: "0414-4445566", nivel: "Alto" },
+          { id: "c5", nombre: "Beni Rojas", tel: "0416-5556677", nivel: "Nuevo" },
+          { id: "c6", nombre: "Luis Hernández", tel: "0414-8889900", nivel: "Medio" }
+        ],
+        loans: [
+          {
+            id: "PR-101", cliente: "Luis Hernández", modalidad: "rapido", monto: 50, porcentaje: 30, recargo: 15,
+            totalSinMora: 65, metodo: "Pago móvil", moraDiaria: 0, horaCorte: "", fechaInicio: "2026-12-01",
+            cuotas: [
+              { num: 1, fecha: "2026-12-15", monto: 32.5, moraManual: 0, pagadoMora: 0, pagadoCuota: 0 },
+              { num: 2, fecha: "2026-12-30", monto: 32.5, moraManual: 0, pagadoMora: 0, pagadoCuota: 0 }
+            ]
+          },
+          {
+            id: "PR-102", cliente: "Karina Soto", modalidad: "mora", monto: 100, porcentaje: 20, recargo: 20,
+            totalSinMora: 120, metodo: "Pago móvil", moraDiaria: 2.5, horaCorte: "6:00 p. m.", fechaInicio: "2026-12-10",
+            cuotas: [
+              { num: 1, fecha: "2026-12-25", monto: 24, moraManual: 0, pagadoMora: 0, pagadoCuota: 0 },
+              { num: 2, fecha: "2027-01-09", monto: 24, moraManual: 0, pagadoMora: 0, pagadoCuota: 0 },
+              { num: 3, fecha: "2027-01-24", monto: 24, moraManual: 0, pagadoMora: 0, pagadoCuota: 0 },
+              { num: 4, fecha: "2027-02-08", monto: 24, moraManual: 0, pagadoMora: 0, pagadoCuota: 0 },
+              { num: 5, fecha: "2027-02-23", monto: 24, moraManual: 0, pagadoMora: 0, pagadoCuota: 0 }
+            ]
+          }
+        ],
+        sanGroups: [
+          {
+            id: "SAN-2027-1", nombre: "SAN CAPITAL 500$ 2027", sociosCount: 5, aporteMensual: 100, pote: 500,
+            tasaBcv: 985.77, startMonth: "2027-01", activeMonthIdx: 0, activeSubView: "matriz",
+            turns: [
+              { num: 1, rol: "Colchón / Sanista", participante: "San Capital (Colchón)", mes: "Enero 2027", fechaEntrega: "2027-01-30", estado: "Pendiente" },
+              { num: 2, rol: "Socio", participante: "Fidel", mes: "Febrero 2027", fechaEntrega: "2027-02-28", estado: "Pendiente" },
+              { num: 3, rol: "Socio", participante: "Yudith", mes: "Marzo 2027", fechaEntrega: "2027-03-30", estado: "Pendiente" },
+              { num: 4, rol: "Socio", participante: "Karina", mes: "Abril 2027", fechaEntrega: "2027-04-30", estado: "Pendiente" },
+              { num: 5, rol: "Socio", participante: "Alvaro", mes: "Mayo 2027", fechaEntrega: "2027-05-30", estado: "Pendiente" },
+              { num: 6, rol: "Socio", participante: "Beni", mes: "Junio 2027", fechaEntrega: "2027-06-30", estado: "Pendiente" }
+            ],
+            contributions: {
+              "Enero 2027": {
+                "Fidel": { p1: "pagado", p2: "pagado" },
+                "Yudith": { p1: "pagado", p2: "pagado" },
+                "Karina": { p1: "pagado", p2: "pagado" },
+                "Alvaro": { p1: "pagado", p2: "pagado" },
+                "Beni": { p1: "pagado", p2: "pagado" }
+              }
+            }
+          }
+        ],
+        movements: [
+          { id: "m1", fecha: "2026-12-01", origen: "PRESTAMOS", tipo: "Salida", concepto: "Desembolso PR-101 (Luis Hernández)", metodo: "Pago móvil", monto: 50 },
+          { id: "m2", fecha: "2026-12-10", origen: "PRESTAMOS", tipo: "Salida", concepto: "Desembolso PR-102 (Karina Soto)", metodo: "Pago móvil", monto: 100 }
+        ]
+      };
+    }
+
+    let db = (() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || createSeedData(); } catch { return createSeedData(); } })();
+    let activeLoanId = null, activeCuotaIdx = null, fbSyncTimer = null;
+
+    function setSyncStatus(mode, text) {
+      const pill = document.getElementById("syncPill");
+      pill.className = "sync-pill " + mode;
+      document.getElementById("syncText").textContent = text;
+    }
+
+    function getFirebaseSettings() {
+      try { return JSON.parse(localStorage.getItem(FB_CFG_KEY) || "null"); } catch { return null; }
+    }
+
+    function saveDB() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      const cfg = getFirebaseSettings();
+      if (cfg && cfg.config && cfg.docId) {
+        clearTimeout(fbSyncTimer);
+        fbSyncTimer = setTimeout(() => syncNowToFirebase(true), 600);
+      }
+    }
+
+    function openFirebaseModal() {
+      const cfg = getFirebaseSettings();
+      if (cfg) {
+        document.getElementById("fbDocId").value = cfg.docId || "san-capital-principal";
+        document.getElementById("fbConfigInput").value = JSON.stringify(cfg.config, null, 2);
+      }
+      openModal("firebaseModal");
+    }
+
+    function saveAndConnectFirebase() {
+      const docId = document.getElementById("fbDocId").value.trim() || "san-capital-principal";
+      let config;
+      try { config = JSON.parse(document.getElementById("fbConfigInput").value.trim()); }
+      catch { return showAlert("JSON inválido", "Revisa el formato de la configuración de Firebase."); }
+      if (!config.apiKey || !config.projectId) return showAlert("Datos incompletos", "Falta apiKey o projectId.");
+      localStorage.setItem(FB_CFG_KEY, JSON.stringify({ docId, config }));
+      setSyncStatus("online", "Firebase listo");
+      syncNowToFirebase(false);
+    }
+
+    function disconnectFirebase() {
+      localStorage.removeItem(FB_CFG_KEY);
+      setSyncStatus("", "Local (localStorage)");
+      showAlert("Desconectado", "Se desactivó la sincronización con Firebase. Tus datos siguen en localStorage.");
+    }
+
+    async function syncNowToFirebase(silent = false) {
+      const cfg = getFirebaseSettings();
+      if (!cfg || !window.__FB_BRIDGE__) {
+        if (!silent) openFirebaseModal();
+        return;
+      }
+      try {
+        setSyncStatus("", "Sincronizando...");
+        await window.__FB_BRIDGE__.push(cfg.config, cfg.docId, db);
+        setSyncStatus("online", "Firestore OK");
+        if (!silent) showAlert("Sincronizado", "Datos guardados en Firebase Firestore.");
+      } catch (e) {
+        setSyncStatus("error", "Error nube");
+        if (!silent) showAlert("Error Firebase", e.message || "No se pudo sincronizar.");
+      }
+    }
+
+    async function pullFromFirebase() {
+      const cfg = getFirebaseSettings();
+      if (!cfg || !window.__FB_BRIDGE__) return openFirebaseModal();
+      try {
+        setSyncStatus("", "Cargando nube...");
+        const remote = await window.__FB_BRIDGE__.pull(cfg.config, cfg.docId);
+        if (remote && remote.loans && remote.sanGroups) {
+          db = remote;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+          renderAll();
+          setSyncStatus("online", "Firestore OK");
+          showAlert("Datos cargados", "Se restauró el respaldo desde Firebase Firestore.");
+        } else {
+          setSyncStatus("online", "Sin datos nube");
+          showAlert("Vacío", "Aún no hay documentos guardados en ese espacio.");
+        }
+      } catch (e) {
+        setSyncStatus("error", "Error nube");
+        showAlert("Error Firebase", e.message || "No se pudo leer Firestore.");
+      }
+    }
+
+    /* ================= DIÁLOGOS Y NAVEGACIÓN ================= */
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function toggleSidebar(show) { document.getElementById("sidebar").classList.toggle("open", show); document.getElementById("sidebarBackdrop").classList.toggle("open", show); }
+
+    function showAlert(title, message) {
+      document.getElementById("dlgTitle").textContent = title;
+      document.getElementById("dlgMessage").textContent = message;
+      document.getElementById("dlgFooter").innerHTML = `<button class="action-btn navy" onclick="closeModal('dialogModal')">Aceptar</button>`;
+      openModal("dialogModal");
+    }
+
+    function showConfirm(title, message, onConfirm) {
+      document.getElementById("dlgTitle").textContent = title;
+      document.getElementById("dlgMessage").textContent = message;
+      const foot = document.getElementById("dlgFooter");
+      foot.innerHTML = "";
+      const bCancel = document.createElement("button"); bCancel.className = "action-btn slate"; bCancel.textContent = "Cancelar"; bCancel.onclick = () => closeModal("dialogModal");
+      const bOk = document.createElement("button"); bOk.className = "action-btn red"; bOk.textContent = "Confirmar"; bOk.onclick = () => { closeModal("dialogModal"); onConfirm(); };
+      foot.append(bCancel, bOk);
+      openModal("dialogModal");
+    }
+
+    function navigateTo(view) {
+      document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
+      document.getElementById("view-" + view).classList.add("active");
+      document.querySelectorAll(".nav-btn, .excel-tab").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+      toggleSidebar(false);
+      renderAll();
+    }
+
+    /* ================= PRÉSTAMOS (ORDEN ESTRICTO MORA -> CUOTA) ================= */
+    function getCuotaMora(loan, c) {
+      if (!loan.moraDiaria || loan.moraDiaria <= 0) return Number(c.moraManual || 0);
+      const saldoCuota = Math.max(0, Number(c.monto) - Number(c.pagadoCuota || 0));
+      if (saldoCuota <= 0 && Number(c.pagadoMora || 0) >= Number(c.moraManual || 0)) return Number(c.pagadoMora || 0);
+      const diffDays = Math.floor((new Date(todayISO() + "T12:00:00") - new Date(c.fecha + "T12:00:00")) / 86400000);
+      return Number(c.moraManual || 0) + Math.max(0, diffDays) * Number(loan.moraDiaria);
+    }
+
+    function getLoanTotals(loan) {
+      let moraPendiente = 0, cuotaPendiente = 0;
+      loan.cuotas.forEach(c => {
+        moraPendiente += Math.max(0, getCuotaMora(loan, c) - Number(c.pagadoMora || 0));
+        cuotaPendiente += Math.max(0, Number(c.monto) - Number(c.pagadoCuota || 0));
+      });
+      return { moraPendiente, cuotaPendiente, saldoTotal: moraPendiente + cuotaPendiente, estado: (moraPendiente <= 0 && cuotaPendiente <= 0) ? "Liquidado" : (moraPendiente > 0 ? "En Mora" : "Al día") };
+    }
+
+    function renderLoans() {
+      const tb = document.getElementById("loansTableBody");
+      if (!db.loans.length) { tb.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:18px;color:#64748B;">No hay préstamos individuales.</td></tr>`; return; }
+      tb.innerHTML = db.loans.map(l => {
+        const t = getLoanTotals(l);
+        return `<tr>
+          <td><strong>${l.id}</strong></td><td>${l.cliente}</td>
+          <td><span class="badge ${l.modalidad === 'mora' ? 'badge-purple' : 'badge-blue'}">${l.modalidad === 'mora' ? 'Mora Acum.' : '2 Quincenas'}</span></td>
+          <td class="num">${fmtUSD(l.monto)}</td><td class="num">${fmtUSD(l.recargo)} (${l.porcentaje}%)</td><td class="num">${fmtUSD(l.totalSinMora)}</td>
+          <td class="num" style="color:${t.moraPendiente > 0 ? '#B91C1C' : 'inherit'};font-weight:700;">${fmtUSD(t.moraPendiente)}</td>
+          <td class="num"><strong>${fmtUSD(t.saldoTotal)}</strong></td>
+          <td><span class="badge ${t.estado === 'Liquidado' ? 'badge-ok' : t.estado === 'En Mora' ? 'badge-mora' : 'badge-warn'}">${t.estado}</span></td>
+          <td>
+            <button class="btn-sm pay" onclick="openLoanPayModal('${l.id}')">Cuotas / Abonar</button>
+            <button class="btn-sm wa" onclick="copyLoanWhatsApp('${l.id}')">Copiar Acuerdo WA</button>
+            <button class="btn-sm del" onclick="deleteLoan('${l.id}')">×</button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    function openLoanModal() {
+      document.getElementById("lnCliente").innerHTML = db.clients.map(c => `<option value="${c.nombre}">${c.nombre}</option>`).join("");
+      document.getElementById("lnFechaInicio").value = todayISO();
+      applyLoanTemplate();
+      openModal("loanModal");
+    }
+
+    function applyLoanTemplate() {
+      const mod = document.getElementById("lnModalidad").value;
+      if (mod === "rapido") {
+        document.getElementById("lnMonto").value = "50"; document.getElementById("lnPorcentaje").value = "30";
+        document.getElementById("lnCuotas").value = "2"; document.getElementById("lnMoraDiaria").value = "0"; document.getElementById("lnHoraCorte").value = "";
+      } else {
+        document.getElementById("lnMonto").value = "100"; document.getElementById("lnPorcentaje").value = "20";
+        document.getElementById("lnCuotas").value = "5"; document.getElementById("lnMoraDiaria").value = "2.50"; document.getElementById("lnHoraCorte").value = "6:00 p. m.";
+      }
+      rebuildLoanDates();
+    }
+
+    function rebuildLoanDates() {
+      const n = Math.max(1, Math.min(24, parseInt(document.getElementById("lnCuotas").value, 10) || 1));
+      const base = document.getElementById("lnFechaInicio").value || todayISO();
+      document.getElementById("lnFechasContainer").innerHTML = Array.from({ length: n }, (_, i) =>
+        `<div class="field-group"><label>Fecha ${i + 1}</label><input type="date" class="ln-fecha-item" value="${addDaysISO(base, (i + 1) * 15)}" /></div>`
+      ).join("");
+      recalcLoanPreview();
+    }
+
+    function recalcLoanPreview() {
+      const monto = parseFloat(document.getElementById("lnMonto").value) || 0;
+      const pct = parseFloat(document.getElementById("lnPorcentaje").value) || 0;
+      const n = Math.max(1, parseInt(document.getElementById("lnCuotas").value, 10) || 1);
+      const mora = parseFloat(document.getElementById("lnMoraDiaria").value) || 0;
+      const recargo = monto * (pct / 100);
+      const total = monto + recargo;
+      document.getElementById("lnPreviewBox").innerHTML = `<strong>Resumen:</strong> ${fmtUSD(monto)} + ${pct}% (${fmtUSD(recargo)}) = <strong>${fmtUSD(total)}</strong> en <strong>${n} cuota(s) de ${fmtUSD(total / n)}</strong>.` + (mora > 0 ? ` Mora diaria: <strong>${fmtUSD(mora)}/día</strong>.` : "");
+    }
+
+    function saveNewLoan() {
+      const mod = document.getElementById("lnModalidad").value;
+      const cliente = document.getElementById("lnCliente").value;
+      const metodo = document.getElementById("lnMetodo").value;
+      const monto = parseFloat(document.getElementById("lnMonto").value) || 0;
+      const pct = parseFloat(document.getElementById("lnPorcentaje").value) || 0;
+      const moraDiaria = parseFloat(document.getElementById("lnMoraDiaria").value) || 0;
+      const horaCorte = document.getElementById("lnHoraCorte").value.trim() || "6:00 p. m.";
+      const fechas = [...document.querySelectorAll(".ln-fecha-item")].map(el => el.value || todayISO());
+      if (monto <= 0 || !cliente) return showAlert("Datos incompletos", "Ingresa monto válido y cliente.");
+      const recargo = +(monto * (pct / 100)).toFixed(2);
+      const totalSinMora = +(monto + recargo).toFixed(2);
+      const cuotaMonto = +(totalSinMora / fechas.length).toFixed(2);
+      const id = "PR-" + (101 + db.loans.length + Math.floor(Math.random() * 50));
+      db.loans.push({
+        id, cliente, modalidad: mod, monto, porcentaje: pct, recargo, totalSinMora, metodo, moraDiaria, horaCorte,
+        fechaInicio: document.getElementById("lnFechaInicio").value || todayISO(),
+        cuotas: fechas.map((f, idx) => ({ num: idx + 1, fecha: f, monto: cuotaMonto, moraManual: 0, pagadoMora: 0, pagadoCuota: 0 }))
+      });
+      db.movements.push({ id: "m-" + Date.now(), fecha: todayISO(), origen: "PRESTAMOS", tipo: "Salida", concepto: `Desembolso ${id} (${cliente})`, metodo, monto });
+      saveDB(); closeModal("loanModal"); renderAll();
+    }
+
+    function deleteLoan(id) { showConfirm("Eliminar préstamo", `¿Eliminar ${id}?`, () => { db.loans = db.loans.filter(l => l.id !== id); saveDB(); renderAll(); }); }
+
+    function openLoanPayModal(loanId) {
+      activeLoanId = loanId; activeCuotaIdx = null;
+      const loan = db.loans.find(l => l.id === loanId);
+      if (!loan) return;
+      document.getElementById("lpTitle").textContent = `💵 ${loan.id} — ${loan.cliente}`;
+      document.getElementById("lpRuleNote").textContent = "Orden estricto: cualquier abono se aplica PRIMERO a la mora acumulada hasta dejarla en $0.00, y luego a la cuota.";
+      document.getElementById("lpFecha").value = todayISO();
+      renderLoanCuotasTable();
+      const first = loan.cuotas.findIndex(c => Math.max(0, getCuotaMora(loan, c) - (c.pagadoMora || 0)) > 0 || Math.max(0, c.monto - (c.pagadoCuota || 0)) > 0);
+      if (first >= 0) selectCuotaForPay(first);
+      openModal("loanPayModal");
+    }
+
+    function renderLoanCuotasTable() {
+      const loan = db.loans.find(l => l.id === activeLoanId);
+      document.getElementById("lpCuotasBody").innerHTML = loan.cuotas.map((c, idx) => {
+        const mAcc = getCuotaMora(loan, c);
+        const mPend = Math.max(0, mAcc - (c.pagadoMora || 0));
+        const cPend = Math.max(0, c.monto - (c.pagadoCuota || 0));
+        const done = mPend <= 0 && cPend <= 0;
+        return `<tr>
+          <td><strong>${c.num}</strong></td><td>${c.fecha}</td><td class="num">${fmtUSD(c.monto)}</td>
+          <td class="num" style="color:${mPend > 0 ? '#B91C1C' : 'inherit'};font-weight:700;">${fmtUSD(mAcc)}</td>
+          <td class="num">${fmtUSD(c.pagadoMora || 0)}</td><td class="num">${fmtUSD(c.pagadoCuota || 0)}</td><td class="num"><strong>${fmtUSD(cPend)}</strong></td>
+          <td><span class="badge ${done ? 'badge-ok' : mPend > 0 ? 'badge-mora' : 'badge-warn'}">${done ? 'Pagada' : mPend > 0 ? 'Con Mora' : 'Pendiente'}</span></td>
+          <td>${done ? "—" : `<button class="btn-sm pay" onclick="selectCuotaForPay(${idx})">Abonar</button>`}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function selectCuotaForPay(idx) {
+      activeCuotaIdx = idx;
+      const loan = db.loans.find(l => l.id === activeLoanId);
+      const c = loan.cuotas[idx];
+      const mPend = Math.max(0, getCuotaMora(loan, c) - (c.pagadoMora || 0));
+      const cPend = Math.max(0, c.monto - (c.pagadoCuota || 0));
+      document.getElementById("lpSelectedLabel").textContent = `Abonar a Cuota #${c.num} (${c.fecha})`;
+      document.getElementById("lpAmount").value = (mPend + cPend).toFixed(2);
+      previewStrictAllocation();
+    }
+
+    function previewStrictAllocation() {
+      const loan = db.loans.find(l => l.id === activeLoanId);
+      if (!loan || activeCuotaIdx === null) return;
+      const c = loan.cuotas[activeCuotaIdx];
+      const mPend = Math.max(0, getCuotaMora(loan, c) - (c.pagadoMora || 0));
+      const cPend = Math.max(0, c.monto - (c.pagadoCuota || 0));
+      const abono = Math.max(0, parseFloat(document.getElementById("lpAmount").value) || 0);
+      const toMora = Math.min(abono, mPend);
+      const toCuota = Math.min(Math.max(0, abono - toMora), cPend);
+      document.getElementById("bdMora").textContent = fmtUSD(mPend);
+      document.getElementById("bdToMora").textContent = fmtUSD(toMora);
+      document.getElementById("bdToCuota").textContent = fmtUSD(toCuota);
+    }
+
+    function submitStrictPayment() {
+      const loan = db.loans.find(l => l.id === activeLoanId);
+      if (!loan || activeCuotaIdx === null) return;
+      const c = loan.cuotas[activeCuotaIdx];
+      const mPend = Math.max(0, getCuotaMora(loan, c) - (c.pagadoMora || 0));
+      const cPend = Math.max(0, c.monto - (c.pagadoCuota || 0));
+      const abono = Math.max(0, parseFloat(document.getElementById("lpAmount").value) || 0);
+      if (abono <= 0) return showAlert("Monto inválido", "Ingresa un monto mayor a $0.00.");
+      const toMora = Math.min(abono, mPend);
+      const toCuota = Math.min(Math.max(0, abono - toMora), cPend);
+      c.pagadoMora = +((c.pagadoMora || 0) + toMora).toFixed(2);
+      c.pagadoCuota = +((c.pagadoCuota || 0) + toCuota).toFixed(2);
+      const metodo = document.getElementById("lpMetodo").value;
+      db.movements.push({
+        id: "m-" + Date.now(), fecha: document.getElementById("lpFecha").value || todayISO(),
+        origen: "PRESTAMOS", tipo: "Entrada",
+        concepto: `Abono ${loan.id} Cuota #${c.num} (${loan.cliente}) [Mora: ${fmtUSD(toMora)} | Cuota: ${fmtUSD(toCuota)}]`,
+        metodo, monto: +(toMora + toCuota).toFixed(2)
+      });
+      saveDB(); renderLoanCuotasTable(); previewStrictAllocation(); renderAll();
+      showAlert("Abono aplicado", `Mora: ${fmtUSD(toMora)}\nCuota: ${fmtUSD(toCuota)}`);
+    }
+
+    function copyLoanWhatsApp(loanId) {
+      const l = db.loans.find(x => x.id === loanId);
+      if (!l) return;
+      const c = l.cuotas[0] ? fmtUSD(l.cuotas[0].monto).replace(".", ",") : "$0,00";
+      const text = l.modalidad === "rapido"
+        ? `Monto entregado: ${fmtUSD(l.monto).replace(".", ",")}\nPremio (${l.porcentaje}%): ${fmtUSD(l.recargo).replace(".", ",")}\nTotal a devolver: ${fmtUSD(l.totalSinMora).replace(".", ",")}\nForma de pago (2 quincenas):\n1ra quincena (${l.cuotas[0]?.fecha || "día 15"}): ${fmtUSD(l.cuotas[0]?.monto || 0).replace(".", ",")}\n2da quincena (${l.cuotas[1]?.fecha || "día 30"}): ${fmtUSD(l.cuotas[1]?.monto || 0).replace(".", ",")}\nLos pagos se reciben puntuales en la fecha acordada (efectivo o pago móvil a la tasa del día).`
+        : `📄 *Acuerdo de préstamo / SAN CAPITAL individual*\n💵 *Monto entregado:* ${fmtUSD(l.monto).replace(".", ",")}\n📈 *Recargo pactado (${l.porcentaje}%):* ${fmtUSD(l.recargo).replace(".", ",")}\n💰 *Total a devolver (sin mora):* ${fmtUSD(l.totalSinMora).replace(".", ",")} en *${l.cuotas.length} cuotas quincenales de ${c}*\n🗓️ *Fechas de pago:* ${l.cuotas.map(x => x.fecha).join(", ")}\n⏰ *Hora de corte:* hasta las ${l.horaCorte || "6:00 p. m."} del día de pago\n⚠️ *Mora (acumulativa sin tope):* por cada día calendario de atraso después de la fecha y hora de corte, se acumula un recargo de *${fmtUSD(l.moraDiaria).replace(".", ",")} por día* hasta que la cuota quede cancelada en su totalidad.\n🔄 *Orden de pago:* cualquier abono o pago se aplica *primero a la mora acumulada* y, una vez saldada la mora, el resto se aplica a la cuota de *${c}*. La cuota no se considera pagada hasta que tanto la mora como los ${c} estén en *$0*.\n✅ Al confirmar este mensaje, el solicitante acepta todas las condiciones aquí descritas.`;
+      copyText(text, "Acuerdo copiado", "El acuerdo de WhatsApp fue copiado al portapapeles.");
+    }
+
+    /* ================= GRUPOS SAN ================= */
+    function ensureSanContributions(g) {
+      if (!g.contributions) g.contributions = {};
+      const socios = g.turns.filter(t => !t.rol.toLowerCase().includes("colch") && !t.rol.toLowerCase().includes("sanista"));
+      g.turns.forEach(t => {
+        if (!g.contributions[t.mes]) g.contributions[t.mes] = {};
+        socios.forEach(s => { if (!g.contributions[t.mes][s.participante]) g.contributions[t.mes][s.participante] = { p1: "pendiente", p2: "pendiente" }; });
+      });
+    }
+
+    function renderSanGroups() {
+      const container = document.getElementById("sanGroupsContainer");
+      if (!db.sanGroups.length) { container.innerHTML = `<div class="panel-box" style="text-align:center;">No hay grupos SAN.</div>`; return; }
+
+      container.innerHTML = db.sanGroups.map(g => {
+        ensureSanContributions(g);
+        const half = g.aporteMensual / 2;
+        const activeIdx = Math.max(0, Math.min(g.turns.length - 1, g.activeMonthIdx || 0));
+        const activeTurn = g.turns[activeIdx];
+        const activeMonth = activeTurn.mes;
+        const monthMap = g.contributions[activeMonth] || {};
+        const subView = g.activeSubView || "matriz";
+
+        const monthTabs = g.turns.map((t, idx) => `<button class="san-month-tab ${idx === activeIdx ? 'active' : ''}" onclick="setSanActiveMonth('${g.id}', ${idx})">${t.mes.slice(0,3)} ${t.mes.slice(-4)}</button>`).join("");
+
+        let collected = 0;
+        const contribRows = g.turns.map(t => {
+          const isColchon = t.rol.toLowerCase().includes("colch") || t.rol.toLowerCase().includes("sanista");
+          if (isColchon) {
+            return `<tr class="colchon-row"><td><strong>#${t.num}</strong></td><td><span class="badge badge-warn">${t.rol}</span></td><td><strong>${t.participante}</strong></td><td colspan="2" style="text-align:center;"><span class="badge-exempt">🛡️ Exento de pago (Fondo Colchón)</span></td><td class="num">—</td><td class="num">—</td></tr>`;
+          }
+          const rec = monthMap[t.participante] || { p1: "pendiente", p2: "pendiente" };
+          const paid = (rec.p1 === "pagado" ? half : 0) + (rec.p2 === "pagado" ? half : 0);
+          collected += paid;
+          const safe = t.participante.replace(/'/g, "\\'");
+          return `<tr>
+            <td><strong>#${t.num}</strong></td><td><span class="badge badge-teal">${t.rol}</span></td><td><strong>${t.participante}</strong></td>
+            <td><button class="pay-chip ${rec.p1}" onclick="cycleSanMonthlyPay('${g.id}','${activeMonth}','${safe}','p1')">P1 (${fmtUSD(half)}): ${rec.p1.toUpperCase()}</button></td>
+            <td><button class="pay-chip ${rec.p2}" onclick="cycleSanMonthlyPay('${g.id}','${activeMonth}','${safe}','p2')">P2 (${fmtUSD(half)}): ${rec.p2.toUpperCase()}</button></td>
+            <td class="num"><strong>${fmtUSD(paid)}</strong></td><td class="num">${formatBs(paid * g.tasaBcv)}</td>
+          </tr>`;
+        }).join("");
+
+        const deliveryRows = g.turns.map((t, idx) => {
+          const isColchon = t.rol.toLowerCase().includes("colch") || t.rol.toLowerCase().includes("sanista");
+          const stBadge = t.estado === "Entregado" ? "badge-ok" : t.estado === "Suspendido" ? "badge-warn" : t.estado === "En deuda" ? "badge-mora" : "badge-blue";
+          return `<tr class="${isColchon ? 'colchon-row' : ''}">
+            <td><strong>#${t.num}</strong></td><td><span class="badge ${isColchon ? 'badge-warn' : 'badge-teal'}">${t.rol}</span></td><td><strong>${t.participante}</strong></td>
+            <td>${t.mes}</td><td>${t.fechaEntrega}</td><td>Pago móvil</td><td><span class="badge ${stBadge}">${t.estado}</span></td>
+            <td>
+              ${t.estado !== "Entregado" ? `<button class="btn-sm pay" onclick="setSanTurnStatus('${g.id}',${idx},'Entregado')">Entregar (Pago móvil)</button>` : ""}
+              ${t.estado !== "Suspendido" ? `<button class="btn-sm warn" onclick="setSanTurnStatus('${g.id}',${idx},'Suspendido')">Suspender</button>` : ""}
+              ${t.estado !== "En deuda" ? `<button class="btn-sm del" onclick="setSanTurnStatus('${g.id}',${idx},'En deuda')">Pasar a deuda</button>` : ""}
+              ${t.estado !== "Pendiente" ? `<button class="btn-sm navy" onclick="setSanTurnStatus('${g.id}',${idx},'Pendiente')">Reactivar</button>` : ""}
+            </td>
+          </tr>`;
+        }).join("");
+
+        const pct = Math.min(100, Math.round((collected / Math.max(1, g.pote)) * 100));
+
+        return `<div class="panel-box">
+          <div class="panel-title">
+            <span>👥 ${g.nombre}</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn-sm wa" onclick="copySanReglamento('${g.id}')">Copiar Reglamento (WA)</button>
+              <button class="btn-sm del" onclick="deleteSanGroup('${g.id}')">Eliminar Grupo</button>
+            </div>
+          </div>
+          <div class="san-card-meta">
+            <span><strong>Pote:</strong> ${fmtUSD(g.pote)} (${formatBs(g.pote * g.tasaBcv)})</span>
+            <span>• <strong>Aporte:</strong> ${fmtUSD(g.aporteMensual)}/mes (2 pagos de ${fmtUSD(half)} — días 20 y 30)</span>
+            <span>• <strong>Cuota en Bs:</strong> ${formatBs(half * g.tasaBcv)}</span>
+            <span class="bcv-box">Tasa BCV (Bs/$): <input type="number" step="0.01" value="${g.tasaBcv}" onchange="updateSanBcv('${g.id}',this.value)" /></span>
+          </div>
+          <div class="san-subview-bar">
+            <button class="san-subview-btn ${subView === 'matriz' ? 'active' : ''}" onclick="setSanSubView('${g.id}','matriz')">📅 Matriz de Pagos por Mes</button>
+            <button class="san-subview-btn ${subView === 'turnos' ? 'active' : ''}" onclick="setSanSubView('${g.id}','turnos')">🎁 Turnos y Entregas</button>
+          </div>
+          ${subView === "matriz" ? `
+            <div class="san-month-tabs">${monthTabs}</div>
+            <div class="san-month-banner">
+              <div class="san-month-banner-top">
+                <span>🎯 <strong>Beneficiario (${activeMonth}):</strong> ${activeTurn.participante} — <strong>Entrega:</strong> ${activeTurn.fechaEntrega}</span>
+                <button class="btn-sm wa" style="background:#16A34A;" onclick="copySanMonthReminder('${g.id}')">📲 Copiar Recordatorio del Mes (WA)</button>
+              </div>
+              <div style="font-size:12.5px;font-weight:700;color:#CCFBF1;">Recaudado: ${fmtUSD(collected)} / ${fmtUSD(g.pote)} (${formatBs(collected * g.tasaBcv)}) • ${pct}%</div>
+              <div class="san-progress-track"><div class="san-progress-fill" style="width:${pct}%"></div></div>
+            </div>
+            <div class="table-container"><table style="min-width:680px;"><thead class="san-head"><tr><th>Turno</th><th>Rol</th><th>Participante</th><th>P1 (Día 20)</th><th>P2 (Día 30)</th><th class="num">Pagado ($)</th><th class="num">Equivalente Bs</th></tr></thead><tbody>${contribRows}</tbody></table></div>
+          ` : `
+            <div class="table-container"><table><thead class="san-head"><tr><th>Turno</th><th>Rol</th><th>Participante</th><th>Mes</th><th>Entrega</th><th>Método</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${deliveryRows}</tbody></table></div>
+          `}
+        </div>`;
+      }).join("");
+    }
+
+    function setSanSubView(id, sv) { const g = db.sanGroups.find(x => x.id === id); if (g) { g.activeSubView = sv; saveDB(); renderSanGroups(); } }
+    function setSanActiveMonth(id, idx) { const g = db.sanGroups.find(x => x.id === id); if (g) { g.activeMonthIdx = idx; saveDB(); renderSanGroups(); } }
+    function updateSanBcv(id, v) { const g = db.sanGroups.find(x => x.id === id); if (g) { g.tasaBcv = Math.max(0.01, parseFloat(v) || 1); saveDB(); renderSanGroups(); } }
+
+    function cycleSanMonthlyPay(groupId, mes, socio, field) {
+      const order = ["pendiente", "gracia", "mora", "pagado"];
+      const g = db.sanGroups.find(x => x.id === groupId);
+      ensureSanContributions(g);
+      const rec = g.contributions[mes][socio];
+      const next = order[(order.indexOf(rec[field]) + 1) % order.length];
+      rec[field] = next;
+      if (next === "pagado") {
+        db.movements.push({ id: "m-" + Date.now(), fecha: todayISO(), origen: "SAN", tipo: "Entrada", concepto: `${g.nombre} — ${socio} (${field.toUpperCase()} - ${mes})`, metodo: "Pago móvil", monto: g.aporteMensual / 2 });
+      }
+      saveDB(); renderAll();
+    }
+
+    function setSanTurnStatus(groupId, idx, status) {
+      const g = db.sanGroups.find(x => x.id === groupId);
+      const t = g.turns[idx];
+      t.estado = status;
+      if (status === "Entregado") {
+        db.movements.push({ id: "m-" + Date.now(), fecha: todayISO(), origen: "SAN", tipo: "Salida", concepto: `Entrega pote ${g.nombre} — Turno #${t.num} (${t.participante})`, metodo: "Pago móvil", monto: g.pote });
+      }
+      saveDB(); renderAll();
+    }
+
+    function deleteSanGroup(id) { showConfirm("Eliminar grupo SAN", "¿Eliminar este grupo?", () => { db.sanGroups = db.sanGroups.filter(g => g.id !== id); saveDB(); renderAll(); }); }
+
+    function openNewSanModal() { rebuildSanDraftRows(); openModal("sanModal"); }
+    function rebuildSanDraftRows() {
+      const socios = Math.max(2, Math.min(20, parseInt(document.getElementById("sanSociosCount").value, 10) || 5));
+      const pos = document.getElementById("sanColchonPos").value;
+      const start = document.getElementById("sanStartMonth").value || "2027-01";
+      const total = pos === "none" ? socios : socios + 1;
+      let html = `<table><thead class="san-head"><tr><th>#</th><th>Rol</th><th>Participante</th><th>Mes</th><th>Entrega</th></tr></thead><tbody>`;
+      for (let i = 1; i <= total; i++) {
+        const isColchon = (pos === "1" && i === 1) || (pos === "last" && i === total);
+        const rol = isColchon ? "Colchón / Sanista" : "Socio";
+        html += `<tr><td>#${i}</td><td>${rol}</td><td><input class="sd-name" data-rol="${rol}" value="${isColchon ? "San Capital (Colchón)" : `Socio ${i}`}" style="padding:5px 7px;border:1px solid #94A3B8;border-radius:4px;" /></td><td><input class="sd-mes" value="${addMonthsLabel(start, i - 1)}" style="padding:5px 7px;border:1px solid #94A3B8;border-radius:4px;" /></td><td><input class="sd-date" type="date" value="${deliveryDateDay30(start, i - 1)}" style="padding:5px 7px;border:1px solid #94A3B8;border-radius:4px;" /></td></tr>`;
+      }
+      document.getElementById("sanDraftRows").innerHTML = html + "</tbody></table>";
+    }
+
+    function saveNewSanGroup() {
+      const nombre = document.getElementById("sanNombre").value.trim() || "Nuevo Grupo SAN";
+      const sociosCount = parseInt(document.getElementById("sanSociosCount").value, 10) || 5;
+      const aporteMensual = parseFloat(document.getElementById("sanAporte").value) || 100;
+      const tasaBcv = parseFloat(document.getElementById("sanBcv").value) || 985.77;
+      const names = [...document.querySelectorAll(".sd-name")], meses = [...document.querySelectorAll(".sd-mes")], dates = [...document.querySelectorAll(".sd-date")];
+      const turns = names.map((el, i) => ({ num: i + 1, rol: el.dataset.rol, participante: el.value.trim() || `Participante ${i + 1}`, mes: meses[i].value.trim(), fechaEntrega: dates[i].value, estado: "Pendiente" }));
+      const g = { id: "SAN-" + Date.now(), nombre, sociosCount, aporteMensual, pote: sociosCount * aporteMensual, tasaBcv, activeMonthIdx: 0, activeSubView: "matriz", turns, contributions: {} };
+      ensureSanContributions(g);
+      db.sanGroups.push(g);
+      saveDB(); closeModal("sanModal"); navigateTo("san");
+    }
+
+    function copySanMonthReminder(groupId) {
+      const g = db.sanGroups.find(x => x.id === groupId);
+      ensureSanContributions(g);
+      const half = g.aporteMensual / 2, activeTurn = g.turns[g.activeMonthIdx || 0], monthMap = g.contributions[activeTurn.mes] || {};
+      const socios = g.turns.filter(t => !t.rol.toLowerCase().includes("colch"));
+      let recTotal = 0;
+      const lines = socios.map(s => { const r = monthMap[s.participante] || { p1: "pendiente", p2: "pendiente" }; if (r.p1 === "pagado") recTotal += half; if (r.p2 === "pagado") recTotal += half; return `• ${s.participante}: P1=${r.p1.toUpperCase()} | P2=${r.p2.toUpperCase()}`; }).join("\n");
+      copyText(`📲 *RECORDATORIO ${g.nombre} — ${activeTurn.mes}*\n🎯 *Beneficiario:* ${activeTurn.participante} (${activeTurn.fechaEntrega})\n🏦 *BCV:* ${Number(g.tasaBcv).toLocaleString("es-VE",{minimumFractionDigits:2})} Bs/$ | Cuota: ${formatBs(half*g.tasaBcv)}\n💰 *Recaudado:* ${fmtUSD(recTotal)} / ${fmtUSD(g.pote)} (${formatBs(recTotal*g.tasaBcv)})\n\n${lines}\n\n_(San Capital Colchón exento de pago)_`, "Recordatorio copiado", "Listo para pegar en WhatsApp.");
+    }
+
+    function copySanReglamento(groupId) {
+      const g = db.sanGroups.find(x => x.id === groupId);
+      const half = g.aporteMensual / 2;
+      const list = g.turns.map(t => `#${t.num} ${t.mes}: ${t.participante} (${t.rol}) — ${t.fechaEntrega}`).join("\n");
+      copyText(`📋 *REGLAMENTO — ${g.nombre}*\n👥 *Socios:* ${g.sociosCount} (${g.turns.length} rondas)\n💵 *Aporte:* ${fmtUSD(g.aporteMensual)}/mes (${fmtUSD(half)} días 20 y 30)\n🏦 *BCV:* ${Number(g.tasaBcv).toLocaleString("es-VE",{minimumFractionDigits:2})} Bs/$ | Pote: ${formatBs(g.pote*g.tasaBcv)}\n\n${list}`, "Reglamento copiado", "Listo para pegar en WhatsApp.");
+    }
+
+    /* ================= CLIENTES, CAJA, DASHBOARD Y RESPALDO ================= */
+    function renderClients() {
+      document.getElementById("clientsTableBody").innerHTML = db.clients.map(c => `<tr><td><strong>${c.nombre}</strong></td><td>${c.tel}</td><td><span class="badge ${c.nivel==='Alto'?'badge-ok':c.nivel==='Medio'?'badge-warn':'badge-mora'}">${c.nivel}</span></td><td><button class="btn-sm del" onclick="deleteClient('${c.id}')">Eliminar</button></td></tr>`).join("");
+    }
+    function addClient() { const n = document.getElementById("cliNombre").value.trim(); if (!n) return; db.clients.push({ id:"c-"+Date.now(), nombre:n, tel:document.getElementById("cliTel").value.trim()||"—", nivel:document.getElementById("cliNivel").value }); document.getElementById("cliNombre").value=""; document.getElementById("cliTel").value=""; saveDB(); renderClients(); }
+    function deleteClient(id) { db.clients = db.clients.filter(c => c.id !== id); saveDB(); renderClients(); }
+
+    function clearCajaFilters() { ["cajaOrigenFilter","cajaMetodoFilter"].forEach(id => document.getElementById(id).value="TODOS"); ["cajaDesde","cajaHasta"].forEach(id => document.getElementById(id).value=""); renderCaja(); }
+    function renderCaja() {
+      const o = document.getElementById("cajaOrigenFilter").value, m = document.getElementById("cajaMetodoFilter").value, d = document.getElementById("cajaDesde").value, h = document.getElementById("cajaHasta").value;
+      const list = db.movements.filter(x => (o==="TODOS"||x.origen===o) && (m==="TODOS"||x.metodo===m) && (!d||x.fecha>=d) && (!h||x.fecha<=h)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+      let ent=0, sal=0; list.forEach(x => x.tipo==="Entrada"?ent+=+x.monto:sal+=+x.monto);
+      document.getElementById("cajaEntradas").textContent=fmtUSD(ent); document.getElementById("cajaSalidas").textContent=fmtUSD(sal); document.getElementById("cajaNeto").textContent=fmtUSD(ent-sal);
+      document.getElementById("cajaTableBody").innerHTML = list.length ? list.map(x=>`<tr><td>${x.fecha}</td><td><span class="badge ${x.origen==='SAN'?'badge-teal':'badge-blue'}">${x.origen==='SAN'?'Grupo SAN':'Préstamo'}</span></td><td><span class="badge ${x.tipo==='Entrada'?'badge-ok':'badge-mora'}">${x.tipo}</span></td><td>${x.concepto}</td><td>${x.metodo}</td><td class="num"><strong>${fmtUSD(x.monto)}</strong></td></tr>`).join("") : `<tr><td colspan="6" style="text-align:center;padding:18px;color:#64748B;">Sin movimientos.</td></tr>`;
+    }
+
+    function renderDashboard() {
+      let cap=0, prem=0, mora=0, act=0;
+      db.loans.forEach(l => { const t = getLoanTotals(l); if (t.estado!=="Liquidado"){cap+=+l.monto;act++;} prem+=+l.recargo; mora+=t.moraPendiente; });
+      const recP = db.movements.filter(m=>m.origen==="PRESTAMOS"&&m.tipo==="Entrada").reduce((s,m)=>s+ +m.monto,0);
+      document.getElementById("kpiLoanCapital").textContent=fmtUSD(cap); document.getElementById("kpiLoanActiveCount").textContent=`${act} activo(s)`;
+      document.getElementById("kpiLoanPremios").textContent=fmtUSD(prem); document.getElementById("kpiLoanMora").textContent=fmtUSD(mora); document.getElementById("kpiLoanCollected").textContent=fmtUSD(recP);
+
+      let rounds=0, potes=0, delCount=0, delAmt=0, alerts=0;
+      db.sanGroups.forEach(g => { ensureSanContributions(g); potes+=+g.pote; const socios=g.turns.filter(t=>!t.rol.toLowerCase().includes("colch")); g.turns.forEach(t=>{ rounds++; if(t.estado==="Entregado"){delCount++;delAmt+=+g.pote;} const mm=g.contributions[t.mes]||{}; socios.forEach(s=>{const st=mm[s.participante];if(st&&(st.p1==="mora"||st.p1==="gracia"))alerts++;if(st&&(st.p2==="mora"||st.p2==="gracia"))alerts++;}); }); });
+      document.getElementById("kpiSanGroups").textContent=db.sanGroups.length; document.getElementById("kpiSanRounds").textContent=`${rounds} rondas`;
+      document.getElementById("kpiSanPotes").textContent=fmtUSD(potes); document.getElementById("kpiSanDelivered").textContent=delCount; document.getElementById("kpiSanDeliveredAmt").textContent=fmtUSD(delAmt); document.getElementById("kpiSanAlerts").textContent=alerts;
+    }
+
+    function copyText(text, title, msg) {
+      const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); showAlert(title, msg); } catch { showAlert("Error", "No se pudo copiar."); }
+      document.body.removeChild(ta);
+    }
+    function exportJSON() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"})); a.download=`san_capital_${todayISO()}.json`; a.click(); }
+    function exportCSV() { const lines=["Fecha,Origen,Tipo,Concepto,Metodo,Monto",...db.movements.map(m=>`${m.fecha},${m.origen},${m.tipo},"${m.concepto.replace(/"/g,'""')}",${m.metodo},${m.monto}`)]; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv;charset=utf-8;"})); a.download=`san_capital_caja_${todayISO()}.csv`; a.click(); }
+    function importJSON(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const p = JSON.parse(r.result); if (p && p.loans && p.sanGroups) { db = p; saveDB(); renderAll(); showAlert("Importado", "Respaldo restaurado."); } } catch { showAlert("Error", "JSON inválido."); } }; r.readAsText(f); e.target.value=""; }
+    function confirmResetDemo() { showConfirm("Reiniciar", "¿Restaurar datos de ejemplo?", () => { db = createSeedData(); saveDB(); renderAll(); }); }
+
+    function renderAll() { renderDashboard(); renderLoans(); renderSanGroups(); renderClients(); renderCaja(); }
+    window.addEventListener("DOMContentLoaded", () => {
+      if (getFirebaseSettings()) setSyncStatus("online", "Firebase listo");
+      renderAll();
+    });
+  </script>
+</body>
+</html>
